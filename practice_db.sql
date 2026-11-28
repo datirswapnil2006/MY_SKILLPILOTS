@@ -1,53 +1,32 @@
--- MySQL dump 10.13  Distrib 8.0.46, for Linux (x86_64)
---
--- Host: localhost    Database: practice_db
--- ------------------------------------------------------
--- Server version	8.0.46-0ubuntu0.22.04.5
+-- 1. Create database (adjust name as needed)
+CREATE DATABASE IF NOT EXISTS task_db;
+USE task_db;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8mb4 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+-- 2. Create admin user with full privileges
+CREATE USER IF NOT EXISTS 'admin_user'@'%' IDENTIFIED BY 'Admin@12345';
+GRANT ALL PRIVILEGES ON *.* TO 'admin_user'@'%' WITH GRANT OPTION;
 
---
--- Table structure for table `students`
---
+-- 3. Create read-only user with SELECT and SHOW VIEW privileges
+CREATE USER IF NOT EXISTS 'readonly_user'@'%' IDENTIFIED BY 'Reader@12345';
+GRANT SELECT, SHOW VIEW ON task_db.* TO 'readonly_user'@'%';
 
-DROP TABLE IF EXISTS `students`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `students` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(100) NOT NULL,
-  `branch` varchar(50) DEFAULT NULL,
-  `marks` int DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+-- 4. Apply privilege changes
+FLUSH PRIVILEGES;
 
---
--- Dumping data for table `students`
---
+-- 5. Verify users, host access, and granted privileges
+SELECT User, Host, account_locked, password_expired
+FROM mysql.user
+WHERE User IN ('admin_user', 'readonly_user', 'root');
 
-LOCK TABLES `students` WRITE;
-/*!40000 ALTER TABLE `students` DISABLE KEYS */;
-INSERT INTO `students` VALUES (1,'Aarav Sharma','CSE',90),(2,'Meera Kulkarni','ENTC',92);
-/*!40000 ALTER TABLE `students` ENABLE KEYS */;
-UNLOCK TABLES;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+SHOW GRANTS FOR 'admin_user'@'%';
+SHOW GRANTS FOR 'readonly_user'@'%';
 
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+-- 6. Sample table & test query to verify read/write behavior
+CREATE TABLE IF NOT EXISTS health_check (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    status_msg VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- Dump completed on 2026-11-28 13:58:27
+INSERT INTO health_check (status_msg) VALUES ('MySQL setup verified');
+SELECT id, status_msg, created_at FROM health_check;
